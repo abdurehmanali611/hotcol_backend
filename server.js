@@ -986,7 +986,7 @@ const typeDefs = gql`
     age: Int!
     experience: Int!
     phoneNumber: String!
-    """Globally unique 6-digit HotCol Waiter portal PIN (null = portal login disabled)."""
+    """Globally unique 6-digit HostPilot Waiter portal PIN (null = portal login disabled)."""
     passkey: String
     isActive: Boolean!
     price: JSON
