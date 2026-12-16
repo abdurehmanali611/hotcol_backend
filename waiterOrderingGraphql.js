@@ -138,6 +138,7 @@ export function createWaiterOrderingResolvers(deps) {
       payment: "Paid",
       withBank: Boolean(withBank),
       telebirr: Boolean(withBank && telebirr),
+      telebirrAmount: null,
       paymentApprovalRequestId: null,
     };
     if (!withBank) {

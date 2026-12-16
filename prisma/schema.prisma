@@ -425,6 +425,8 @@ model Order {
   withBank    Boolean?
   /// Paid by Telebirr. Always set with withBank = true (non-cash), so cash totals stay right.
   telebirr    Boolean?
+  /// Telebirr part of a line shared between bank and Telebirr (telebirr = false).
+  telebirrAmount Float?
   credit      Boolean?
   credittorName String?
   creditAmount  Float?
