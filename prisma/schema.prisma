@@ -423,6 +423,8 @@ model Order {
   status      String?
   payment     String?
   withBank    Boolean?
+  /// Paid by Telebirr. Always set with withBank = true (non-cash), so cash totals stay right.
+  telebirr    Boolean?
   credit      Boolean?
   credittorName String?
   creditAmount  Float?

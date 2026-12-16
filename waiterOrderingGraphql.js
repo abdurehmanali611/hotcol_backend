@@ -31,7 +31,7 @@ export const waiterOrderingTypeDefsBlock = `
     selectedTotal: Float
     """Amount that settles on the non-primary channel when partial (computed)."""
     remainderAmount: Float
-    """Cash or Bank — the non-primary channel for remainder (computed)."""
+    """Cash, Bank or Telebirr — the non-primary channel for remainder (computed)."""
     remainderMethod: String
     """True when amountPaid covers the full selected total (computed)."""
     fullyPaid: Boolean
@@ -70,7 +70,7 @@ function parseOrderIdList(raw) {
 
 function paymentMethodToWithBank(method) {
   const m = String(method || "").trim().toLowerCase();
-  if (m === "bank" || m === "withbank" || m === "transfer") return true;
+  if (["bank", "withbank", "transfer", "telebirr"].includes(m)) return true;
   return false;
 }
 
@@ -132,11 +132,12 @@ export function createWaiterOrderingResolvers(deps) {
   async function applyPaidToOrder(
     authCtx,
     order,
-    { withBank, bankTransferAmount, bankTipCashDeduction },
+    { withBank, telebirr, bankTransferAmount, bankTipCashDeduction },
   ) {
     const data = {
       payment: "Paid",
       withBank: Boolean(withBank),
+      telebirr: Boolean(withBank && telebirr),
       paymentApprovalRequestId: null,
     };
     if (!withBank) {
@@ -325,6 +326,8 @@ export function createWaiterOrderingResolvers(deps) {
         const primaryWithBank =
           request.withBank === true ||
           paymentMethodToWithBank(request.paymentMethod);
+        const primaryTelebirr =
+          String(request.paymentMethod || "").trim().toLowerCase() === "telebirr";
         const orders = orderIds.length
           ? await prisma.order.findMany({
               where: {
@@ -350,6 +353,7 @@ export function createWaiterOrderingResolvers(deps) {
           for (const order of unpaid) {
             await applyPaidToOrder(authCtx, order, {
               withBank: primaryWithBank,
+              telebirr: primaryTelebirr,
               bankTransferAmount:
                 bankTransferAmount != null ? bankTransferAmount : undefined,
               bankTipCashDeduction:
@@ -369,6 +373,7 @@ export function createWaiterOrderingResolvers(deps) {
           for (const channel of channels) {
             await applyPaidToOrder(authCtx, channel.order, {
               withBank: channel.withBank,
+              telebirr: primaryTelebirr,
               bankTransferAmount: channel.bankTransferAmount,
               bankTipCashDeduction: channel.bankTipCashDeduction,
             });

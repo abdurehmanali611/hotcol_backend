@@ -260,6 +260,33 @@ function buildBankFirstAmountPlan(completedOrders, enteredAmount) {
     "bank",
   );
 
+  // No whole line fits inside the bank amount: the smallest line carries it, and
+  // the rest of that line is paid in cash (recorded as a negative tip deduction).
+  if (bankOrders.length === 0 && requestedBank > 0.001 && completedOrders.length > 0) {
+    const carrier = [...completedOrders].sort(
+      (a, b) => lineTotal(a) - lineTotal(b),
+    )[0];
+    const others = completedOrders.filter((order) => order.id !== carrier.id);
+    const otherTotal = roundMoney(
+      others.reduce((sum, order) => sum + lineTotal(order), 0),
+    );
+    return {
+      cashChannels: others.map((order) => ({
+        order,
+        withBank: false,
+      })),
+      bankChannels: buildSingleOrderMixedPlan(
+        carrier,
+        roundMoney(lineTotal(carrier) - requestedBank),
+        requestedBank,
+      ).bankChannels,
+      requestedCash,
+      requestedBank,
+      cashLineTotal: otherTotal,
+      bankLineTotal: roundMoney(lineTotal(carrier)),
+    };
+  }
+
   const cashLineTotal = cashOrders.reduce(
     (sum, order) => sum + lineTotal(order),
     0,

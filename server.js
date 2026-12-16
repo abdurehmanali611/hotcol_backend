@@ -903,6 +903,7 @@ const typeDefs = gql`
     status: String
     payment: String
     withBank: Boolean
+    telebirr: Boolean
     credit: Boolean
     credittorName: String
     creditAmount: Float
@@ -1561,6 +1562,7 @@ const typeDefs = gql`
       id: Int!
       payment: String
       withBank: Boolean
+      telebirr: Boolean
       bankTransferAmount: Float
       bankTipCashDeduction: Float
     ): Order!
@@ -5424,7 +5426,7 @@ const resolvers = {
     },
       UpdatePayment: async (
       _,
-      { id, payment, withBank, bankTransferAmount, bankTipCashDeduction },
+      { id, payment, withBank, telebirr, bankTransferAmount, bankTipCashDeduction },
       context,
     ) => {
       if (!context.user) throw new Error("Not Authenticated");
@@ -5473,6 +5475,9 @@ const resolvers = {
         payment: payment,
         withBank: withBank,
       };
+      if (withBank != null) {
+        data.telebirr = withBank === true && telebirr === true;
+      }
       if (markingPaid) {
         data.paymentApprovalRequestId = null;
       }
@@ -5558,6 +5563,7 @@ const resolvers = {
             creditAmount: creditAmount,
             payment: "Paid",
             withBank: null,
+            telebirr: null,
             ...(((await loadTenantCafeOrderMode(
               prisma,
               tenantScopeFromContext(authCtx),
