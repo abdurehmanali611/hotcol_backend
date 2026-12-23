@@ -2,7 +2,7 @@ import express from "express";
 import { ApolloServer, gql } from "apollo-server-express";
 import cors from "cors";
 import crypto from "crypto";
-import { createPrismaClient } from "./lib/prismaClient.js";
+import { prisma } from "./lib/prisma.js";
 import { isSameCafeBusinessDay, cafeBusinessDateYmd } from "./cafeBusinessDay.js";
 import {
   isBarStationOrder,
@@ -144,9 +144,58 @@ import {
   normalizeWaiterPasskey,
   assertPasskeyAvailable,
 } from "./waiterOrderingGraphql.js";
+import {
+  waiterPortalTypeDefsBlock,
+  waiterPortalQueryFields,
+  waiterPortalMutationFields,
+  waiterPortalResolvers,
+} from "./waiterPortalGraphql.js";
+import {
+  guestTypeDefs,
+  guestQueryFields,
+  guestMutationFields,
+  guestResolvers,
+} from "./guestGraphql.js";
+import {
+  employeeTypeDefs,
+  employeeQueryFields,
+  employeeMutationFields,
+  employeeResolvers,
+} from "./employeeGraphql.js";
+import {
+  empChatTypeDefs,
+  empChatQueryFields,
+  empChatMutationFields,
+  createEmpChatResolvers,
+} from "./employeeChatGraphql.js";
+import { assertEmployee } from "./lib/employeeAuth.js";
+import {
+  ownerTypeDefsBlock,
+  ownerQueryFields,
+  ownerMutationFields,
+} from "./ownerGraphql.js";
+import { resolvers as ownerResolvers } from "./ownerResolvers.js";
+import {
+  apexTypeDefsBlock,
+  apexQueryFields,
+  apexMutationFields,
+} from "./apexGraphql.js";
+import { resolvers as apexResolvers } from "./apexResolvers.js";
+import { ATS_ADMIN_TOKEN_KIND } from "./lib/auth.js";
+import { listSalesAgents } from "./lib/apex/salesAgents.js";
 
-const prisma = createPrismaClient();
 const JWT_Secret = process.env.JWT_Secret;
+
+async function loadEmployeeMe(_prisma, employeeId) {
+  const row = await prisma.hr_employee.findUnique({ where: { id: employeeId } });
+  if (!row) throw new Error("Employee not found");
+  return row;
+}
+
+const empChatResolvers = createEmpChatResolvers({
+  assertEmployee,
+  loadMe: loadEmployeeMe,
+});
 
 /**
  * Default 1 day. Rejects bare small integers (e.g. JWT_EXPIRES_IN=1 → 1 second in jsonwebtoken).
@@ -548,7 +597,7 @@ function attachSubscriptionFields(user, subscription, options = {}) {
  */
 function tenantScopeFromContext(ctx) {
   const u = ctx?.user;
-  if (!u) return null;
+  if (!u?.userId) return null;
   const tin = u.tinNumber != null ? String(u.tinNumber).trim() : "";
   if (tin) return tin;
   if (u.tenantId != null && String(u.tenantId).trim() !== "") {
@@ -580,7 +629,7 @@ async function serviceCaptionForTableNo(tableNo, context) {
  */
 function tenantHotelReadWhere(ctx) {
   const u = ctx?.user;
-  if (!u) return { HotelName: "__no_user__" };
+  if (!u?.userId) return { HotelName: "__no_user__" };
   const list = collectTenantHotelKeysFromUser(u);
   if (list.length === 0) return { HotelName: "__no_scope__" };
   if (list.length === 1) return { HotelName: list[0] };
@@ -726,7 +775,7 @@ function tenantHotelReadMatches(ctx, rowHotelName) {
 /** Filter `user` rows in the same organization. */
 function sameOrganizationWhere(ctx) {
   const u = ctx?.user;
-  if (!u) return {};
+  if (!u?.userId) return { id: -1 };
   const t = u.tinNumber != null ? String(u.tinNumber).trim() : "";
   if (t) return { tinNumber: t };
   return { HotelName: u.HotelName };
@@ -1414,7 +1463,7 @@ const typeDefs = gql`
     """
     signupRegistrationStatus(username: String!): SignupRegistrationStatus!
     """Public: active field sales people for optional signup attribution."""
-    salesAgents: [SalesAgent!]!
+    salesAgents(activeOnly: Boolean): [SalesAgent!]!
     ${lodgingQueryFields}
     ${hrQueryFields}
     ${hrPhaseBQueryFields}
@@ -1422,6 +1471,12 @@ const typeDefs = gql`
     ${hrChatQueryFields}
     ${crystalNameQueryFields}
     ${waiterOrderingQueryFields}
+    ${waiterPortalQueryFields}
+    ${guestQueryFields}
+    ${employeeQueryFields}
+    ${empChatQueryFields}
+    ${ownerQueryFields}
+    ${apexQueryFields}
   }
 
   type SignupPricingPreview {
@@ -1434,8 +1489,12 @@ const typeDefs = gql`
     id: Int!
     displayName: String!
     phone: String
+    email: String
     city: String
+    notes: String
     isActive: Boolean!
+    createdAt: DateTime
+    tenantCount: Int
   }
 
   type SignupRegistrationStatus {
@@ -2021,13 +2080,27 @@ const typeDefs = gql`
     ${atsMutationFields}
     ${hrChatMutationFields}
     ${crystalNameMutationFields}
+    ${waiterPortalMutationFields}
+    ${guestMutationFields}
+    ${employeeMutationFields}
+    ${empChatMutationFields}
+    ${ownerMutationFields}
+    ${apexMutationFields}
   }
+
+  ${waiterPortalTypeDefsBlock}
+  ${guestTypeDefs}
+  ${employeeTypeDefs}
+  ${empChatTypeDefs}
+  ${ownerTypeDefsBlock}
+  ${apexTypeDefsBlock}
 `;
 
 const authenticate = (req) => {
   const authHeader = req.headers.authorization;
   if (!authHeader) return null;
-  const token = authHeader.replace("Bearer ", "");
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (!token) return null;
   try {
     return jwt.verify(token, JWT_Secret);
   } catch (err) {
@@ -2038,11 +2111,47 @@ const authenticate = (req) => {
   }
 };
 
+function clientIpFromReq(req) {
+  const forwarded = req?.headers?.["x-forwarded-for"];
+  if (Array.isArray(forwarded)) return String(forwarded[0] || "").trim() || "unknown";
+  const first = String(forwarded || "")
+    .split(",")[0]
+    .trim();
+  return first || req?.socket?.remoteAddress || "unknown";
+}
+
+function buildGraphqlContext(req) {
+  const payload = authenticate(req);
+  const authExpired = Boolean(payload?.__authExpired);
+  const isStaff = Boolean(payload?.userId);
+  const isAtsAdmin = payload?.kind === ATS_ADMIN_TOKEN_KIND;
+  return {
+    user: authExpired || isStaff || isAtsAdmin ? payload : null,
+    waiter: !authExpired && payload?.waiterId ? payload : null,
+    guest:
+      !authExpired &&
+      (payload?.role === "RoomGuest" || payload?.Role === "RoomGuest")
+        ? payload
+        : null,
+    employee:
+      !authExpired &&
+      (payload?.role === "HrEmployee" || payload?.Role === "HrEmployee")
+        ? payload
+        : null,
+    owner: !authExpired && payload?.kind === "owner" ? payload : null,
+    apex: !authExpired && payload?.actorType === "apex" ? payload : null,
+    authExpired,
+    prisma,
+    req,
+    clientIp: clientIpFromReq(req),
+  };
+}
+
 function assertAuthenticated(context) {
-  if (!context.user) throw new Error("Not Authenticated");
-  if (context.user.__authExpired) {
+  if (context.user?.__authExpired || context.authExpired) {
     throw new Error("JWT expired");
   }
+  if (!context.user?.userId) throw new Error("Not Authenticated");
 }
 
 function normalizeRoleName(role) {
@@ -3326,6 +3435,12 @@ const resolvers = {
     ...hrChatResolvers.Query,
     ...crystalNameResolvers.Query,
     ...waiterOrderingResolvers.Query,
+    ...waiterPortalResolvers.Query,
+    ...guestResolvers.Query,
+    ...employeeResolvers.Query,
+    ...empChatResolvers.Query,
+    ...ownerResolvers.Query,
+    ...apexResolvers.Query,
     users: async (_, __, context) => {
       if (!context.user) throw new Error("Not Authenticated");
       return await prisma.user.findMany({
@@ -3882,7 +3997,10 @@ const resolvers = {
       return buildSignupRegistrationStatus(prisma, user);
     },
 
-    salesAgents: async () => listActiveSalesAgents(prisma),
+    salesAgents: async (_, { activeOnly }) => {
+      if (activeOnly == null) return listActiveSalesAgents(prisma);
+      return listSalesAgents({ activeOnly: Boolean(activeOnly) });
+    },
   },
   Mutation: {
     CreateAdmin: async (
@@ -9066,6 +9184,23 @@ const resolvers = {
     ...hrChatResolvers.Mutation,
     ...crystalNameResolvers.Mutation,
     ...waiterOrderingResolvers.Mutation,
+    ...waiterPortalResolvers.Mutation,
+    ...guestResolvers.Mutation,
+    ...employeeResolvers.Mutation,
+    ...empChatResolvers.Mutation,
+    ...ownerResolvers.Mutation,
+    ...apexResolvers.Mutation,
+    deleteCrystalName: async (parent, args, context, info) => {
+      if (context.apex) {
+        return apexResolvers.Mutation.deleteCrystalName(parent, args, context, info);
+      }
+      return crystalNameResolvers.Mutation.deleteCrystalName(
+        parent,
+        args,
+        context,
+        info,
+      );
+    },
   },
 };
 
@@ -9075,10 +9210,7 @@ app.use(cors());
 const server = new ApolloServer({
   typeDefs,
   resolvers,
-  context: ({ req }) => {
-    const user = authenticate(req);
-    return { user, prisma };
-  },
+  context: ({ req }) => buildGraphqlContext(req),
 });
 
 await server.start();

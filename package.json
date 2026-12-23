@@ -18,7 +18,9 @@
     "db:backfill-purchase-vat": "node scripts/backfill-purchase-vat.js",
     "db:backfill-purchase-vat:dry": "node scripts/backfill-purchase-vat.js --dry-run",
     "db:backfill-purchase-entrance-date": "node scripts/backfill-purchase-entrance-date.js",
-    "db:backfill-purchase-entrance-date:dry": "node scripts/backfill-purchase-entrance-date.js --dry-run"
+    "db:backfill-purchase-entrance-date:dry": "node scripts/backfill-purchase-entrance-date.js --dry-run",
+    "seed:apex": "node scripts/seedApexAdmin.js",
+    "seed:owner": "node scripts/seedOwner.js"
   },
   "keywords": [],
   "author": "",
@@ -29,7 +31,7 @@
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "7.9.1",
-    "@prisma/client": "7.9.1",
+    "@prisma/client": "^7.10.1",
     "apollo-server-express": "^3.13.0",
     "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",
@@ -41,7 +43,9 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "mariadb": "^3.4.0",
-    "nodemon": "^3.1.11",
-    "prisma": "7.9.1"
+    "nodemon": "^3.1.11"
+  },
+  "devDependencies": {
+    "prisma": "^8.0.0-rc.46"
   }
 }
