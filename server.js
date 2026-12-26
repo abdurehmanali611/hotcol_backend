@@ -210,7 +210,7 @@ function resolveJwtExpiresIn() {
     const n = Number(s);
     if (n >= 86400) return n;
     console.warn(
-      `[hotcol] JWT_EXPIRES_IN="${s}" is shorter than 1 day; using "1d". Use "1d", "24h", or seconds >= 86400.`,
+      `[atrio] JWT_EXPIRES_IN="${s}" is shorter than 1 day; using "1d". Use "1d", "24h", or seconds >= 86400.`,
     );
     return "1d";
   }
@@ -221,7 +221,7 @@ const JWT_EXPIRES_IN = resolveJwtExpiresIn();
 
 if (!JWT_Secret || String(JWT_Secret).trim() === "") {
   console.error(
-    "[hotcol] JWT_Secret is missing — login tokens will fail verification. Set JWT_Secret in the environment.",
+    "[atrio] JWT_Secret is missing — login tokens will fail verification. Set JWT_Secret in the environment.",
   );
 }
 
@@ -1037,7 +1037,7 @@ const typeDefs = gql`
     age: Int!
     experience: Int!
     phoneNumber: String!
-    """Globally unique 6-digit HostPilot Waiter portal PIN (null = portal login disabled)."""
+    """Globally unique 6-digit Atrio Waiter portal PIN (null = portal login disabled)."""
     passkey: String
     isActive: Boolean!
     price: JSON
@@ -3620,7 +3620,7 @@ const resolvers = {
           );
         } catch (err) {
           console.warn(
-            "[hotcol] Station stock seed failed:",
+            "[atrio] Station stock seed failed:",
             err?.message || err,
           );
         }
@@ -5902,12 +5902,12 @@ const resolvers = {
           });
           if (decrementResult?.skipped) {
             console.info(
-              `[hotcol] Order ${updatedOrder.id} recipe decrement: ${decrementResult.reason}`,
+              `[atrio] Order ${updatedOrder.id} recipe decrement: ${decrementResult.reason}`,
             );
           }
         } catch (err) {
           console.warn(
-            "[hotcol] Recipe stock decrement failed after order complete:",
+            "[atrio] Recipe stock decrement failed after order complete:",
             err?.message || err,
           );
         }
@@ -5920,7 +5920,7 @@ const resolvers = {
           await removeRoomServiceOrderFromLodgingBill(prisma, updatedOrder);
         } catch (err) {
           console.warn(
-            "[hotcol] Failed to remove cancelled room-service order from lodging bill:",
+            "[atrio] Failed to remove cancelled room-service order from lodging bill:",
             err?.message || err,
           );
         }
@@ -5936,7 +5936,7 @@ const resolvers = {
           );
         } catch (err) {
           console.warn(
-            "[hotcol] Failed to sync room-service fulfillment to lodging bill:",
+            "[atrio] Failed to sync room-service fulfillment to lodging bill:",
             err?.message || err,
           );
         }
@@ -9158,7 +9158,7 @@ const resolvers = {
         }
       } catch (err) {
         console.warn(
-          "[hotcol] Station ingredient credit failed after CreateItemStatus:",
+          "[atrio] Station ingredient credit failed after CreateItemStatus:",
           err?.message || err,
         );
       }

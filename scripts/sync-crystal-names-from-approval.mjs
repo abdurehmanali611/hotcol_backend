@@ -1,5 +1,5 @@
 /**
- * Sync crystal names from docs/HotCol-Crystal-Naming-Approval.json into crystal_name.
+ * Sync crystal names from docs/Atrio-Crystal-Naming-Approval.json into crystal_name.
  *
  *   node scripts/sync-crystal-names-from-approval.mjs
  *
@@ -19,7 +19,7 @@ const root = path.join(__dirname, "..", "..");
 const approvalJson = path.join(
   root,
   "docs",
-  "HotCol-Crystal-Naming-Approval.json",
+  "Atrio-Crystal-Naming-Approval.json",
 );
 
 function parseCrystalTriple(crystalName) {

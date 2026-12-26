@@ -19,7 +19,7 @@ app.use(
 app.get("/health", (_req, res) => {
   res.status(200).json({
     status: "OK",
-    service: "hotcol-backend",
+    service: "Atrio API",
     graphql: "/graphql",
     timestamp: new Date().toISOString(),
   });
@@ -28,7 +28,7 @@ app.get("/health", (_req, res) => {
 app.get("/", (_req, res) => {
   res.status(200).json({
     status: "OK",
-    service: "hotcol-backend",
+    service: "Atrio API",
     graphql: "/graphql",
     health: "/health",
   });
@@ -59,7 +59,7 @@ async function loadInnerApp() {
       return innerApp;
       } catch (error) {
       bootError = error instanceof Error ? error : new Error(String(error));
-      console.error("[hotcol-backend] failed to load server.js:", bootError);
+      console.error("[Atrio API] failed to load server.js:", bootError);
       throw bootError;
     } finally {
       loading = null;
@@ -81,7 +81,7 @@ app.use((req, res, next) => {
           errors: [
             {
               message: publicBootError(error),
-              hint: "hotcol-backend failed to boot GraphQL/Prisma — check Vercel logs and DATABASE_URL",
+              hint: "Atrio API failed to boot GraphQL/Prisma — check Vercel logs and DATABASE_URL",
             },
           ],
         });

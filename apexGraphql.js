@@ -217,7 +217,7 @@ type ApexTeamMember {
     operationalSnapshot: TenantOperationalSnapshot!
     cafeOrderMode: String!
     cafeOrderModeHistory: JSON
-    """Apex permit: HostPilot Waiter ordering for CafÃ© and Restaurant properties."""
+    """Apex permit: Atrio Waiter ordering for CafÃ© and Restaurant properties."""
     waiterOrderingEnabled: Boolean!
     """Apex: cafÃ© HR uses dedicated HR Manager role when true."""
     hrSoloManagerEnabled: Boolean!
@@ -252,7 +252,7 @@ type ApexTeamMember {
     lastMessage: FeedbackMessageRow
   }
 
-  """Every property on HostPilot â€” with thread info when a chat exists."""
+  """Every property on Atrio â€” with thread info when a chat exists."""
   type FeedbackDirectoryRow {
     tinNumber: String!
     hotelDisplayName: String!
@@ -372,7 +372,7 @@ export const apexMutationFields = `
     unsuspendTenant(tinNumber: String!, reason: String): Boolean!
     banTenant(tinNumber: String!, reason: String!): Boolean!
     unbanTenant(tinNumber: String!, reason: String): Boolean!
-    """Soft-delete: blocks all hotcol-user logins; tenant stays visible under Deleted tab."""
+    """Soft-delete: blocks all Atrio logins; tenant stays visible under Deleted tab."""
     deleteTenant(tinNumber: String!, reason: String!): Boolean!
     """Restore a soft-deleted tenant to active account status."""
     restoreDeletedTenant(tinNumber: String!, reason: String): Boolean!
@@ -408,7 +408,7 @@ export const apexMutationFields = `
     updateTenantCafeOrderMode(tinNumber: String!, cafeOrderMode: String!): Boolean!
     """Apex-only: replace tenant property logo (Cloudinary URL). Does not change name, TIN, or business type."""
     updateTenantLogo(tinNumber: String!, logoUrl: String!): Boolean!
-    """Apex-only: permit HostPilot Waiter ordering for a CafÃ© and Restaurant property."""
+    """Apex-only: permit Atrio Waiter ordering for a CafÃ© and Restaurant property."""
     setTenantWaiterOrderingEnabled(tinNumber: String!, enabled: Boolean!): Boolean!
     """Apex-only: cafÃ© solo HR Manager role (vs Admin-hosted HR)."""
     setTenantHrSoloManagerEnabled(tinNumber: String!, enabled: Boolean!): Boolean!

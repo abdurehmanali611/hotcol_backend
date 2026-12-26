@@ -1,6 +1,6 @@
 /**
  * Waiter portal GraphQL — login, menu, tables, live orders.
- * Wired into the unified HostPilot API.
+ * Wired into the unified Atrio API.
  */
 import jwt from "jsonwebtoken";
 import { prisma } from "./lib/prisma.js";
@@ -77,7 +77,7 @@ async function resolveTenantForWaiter(waiter) {
 
   if (!account) {
     throw new Error(
-      "Property account not found for this waiter. Ask admin to check HostPilot setup.",
+      "Property account not found for this waiter. Ask admin to check Atrio setup.",
     );
   }
 

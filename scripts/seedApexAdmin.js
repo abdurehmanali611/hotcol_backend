@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import "dotenv/config";
 import { prisma } from "../lib/prisma.js";
 
-const DEFAULT_USER = "apexHotcol";
+const DEFAULT_USER = "apexAtrio";
 const DEFAULT_DISPLAY = "Apex Admin";
 
 async function main() {
@@ -12,7 +12,7 @@ async function main() {
 
   if (!password || String(password).length < 6) {
     throw new Error(
-      "Set APEX_ADMIN_PASSWORD in .env (min 6 characters). Username defaults to apexHotcol.",
+      "Set APEX_ADMIN_PASSWORD in .env (min 6 characters). Username defaults to apexAtrio.",
     );
   }
 

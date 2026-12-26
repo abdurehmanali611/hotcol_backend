@@ -221,7 +221,7 @@ export function createWaiterOrderingResolvers(deps) {
         const subscription = await resolveTenantSubscription(prisma, owner);
         if (!subscription.waiterOrderingEnabled && enabled) {
           throw new Error(
-            "Waiter ordering is not permitted for this property. Contact HostPilot Apex.",
+            "Waiter ordering is not permitted for this property. Contact Atrio Apex.",
           );
         }
         const current = parseModulesJson(subscription.modules);
