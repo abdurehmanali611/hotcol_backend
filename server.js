@@ -1427,6 +1427,8 @@ const typeDefs = gql`
     users: [User!]!
     items: [Item!]!
     orders: [Order!]!
+    "Orders created during the current café business day (Africa/Addis_Ababa)."
+    todayOrders: [Order!]!
     me: User
     waiters: [waiter!]!
     tables: [table!]!
@@ -3459,6 +3461,25 @@ const resolvers = {
       if (!authCtx) throw new Error("Not Authenticated");
       return await prisma.order.findMany({
         where: tenantHotelReadWhere(authCtx),
+      });
+    },
+    todayOrders: async (_, __, context) => {
+      const authCtx = await resolveAuthContext(context, prisma);
+      if (!authCtx) throw new Error("Not Authenticated");
+      // Midnight in Addis Ababa (UTC+3, no daylight saving).
+      const ymd = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Africa/Addis_Ababa",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
+      return await prisma.order.findMany({
+        where: {
+          AND: [
+            tenantHotelReadWhere(authCtx),
+            { createdAt: { gte: new Date(`${ymd}T00:00:00+03:00`) } },
+          ],
+        },
       });
     },
     me: async (_, __, context) => {
